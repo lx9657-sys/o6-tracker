@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O6 招标追踪 · 实时总表 V3</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; background:#F7F6F3; color:#1A2029; font-size:14px; line-height:1.6; }
+  .wrap { max-width:1280px; margin:0 auto; padding:28px 20px 60px; }
+  .head { border-bottom:3px solid #B5432A; padding-bottom:14px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:8px; }
+  .head h1 { font-size:22px; font-weight:700; letter-spacing:1px; }
+  .head h1 em { font-style:normal; color:#B5432A; }
+  .head .meta { font-size:12px; color:#838A95; text-align:right; }
+  .head .meta b { color:#B5432A; font-weight:600; }
+  .banner { background:#B5432A; color:#fff; border-radius:8px; padding:8px 14px; font-size:13px; margin-bottom:14px; }
+  .radar { border:1px solid #E8C7B8; background:#FDF3EE; color:#8A3A24; border-radius:8px; padding:8px 14px; font-size:13px; margin-bottom:14px; }
+  .radar b { color:#B5432A; }
+  .tabs { display:flex; gap:4px; margin-bottom:18px; }
+  .tabs button { border:1px solid #DDD8D0; background:#fff; padding:7px 18px; font-size:14px; cursor:pointer; border-radius:6px 6px 0 0; color:#666; }
+  .tabs button.on { background:#B5432A; color:#fff; border-color:#B5432A; font-weight:500; }
+  .panel { display:none; background:#fff; border:1px solid #E8E4DD; border-radius:0 8px 8px 8px; padding:18px; }
+  .panel.on { display:block; }
+  /* 筛选条 */
+  .filters { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
+  .fbtn { border:1px solid #DDD8D0; background:#fff; border-radius:14px; padding:2px 12px; font-size:12px; cursor:pointer; color:#666; }
+  .fbtn.on { background:#B5432A; border-color:#B5432A; color:#fff; }
+  .marksel { border:1px solid #DDD8D0; border-radius:14px; padding:2px 8px; font-size:12px; color:#666; background:#fff; outline:none; }
+  .search { border:1px solid #DDD8D0; border-radius:6px; padding:5px 10px; font-size:13px; width:180px; outline:none; }
+  .search:focus { border-color:#B5432A; }
+  .hint { font-size:12px; color:#838A95; margin-left:auto; }
+  /* 工具条 */
+  .toolbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px; padding-bottom:12px; border-bottom:1px dashed #E8E4DD; }
+  .tbtn { border:1px solid #B5432A; color:#B5432A; background:#fff; border-radius:6px; padding:4px 14px; font-size:12px; cursor:pointer; }
+  .tbtn:hover { background:#B5432A; color:#fff; }
+  .tbtn.gray { border-color:#C9C2B8; color:#838A95; }
+  .tbtn.gray:hover { background:#838A95; border-color:#838A95; color:#fff; }
+  .tb-hint { font-size:12px; color:#838A95; margin-left:auto; }
+  /* 表格 */
+  .tblwrap { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; min-width:1180px; }
+  th { text-align:left; font-size:12px; color:#838A95; font-weight:500; padding:8px; border-bottom:2px solid #1A2029; white-space:nowrap; }
+  th.mine { color:#B5432A; }
+  td { padding:9px 8px; border-bottom:1px solid #EEEAE3; font-size:13px; vertical-align:top; }
+  tr.grp td { background:#F2EFE9; font-size:12px; font-weight:600; color:#6B6459; padding:6px 8px; letter-spacing:1px; }
+  tr.hasmine > td { background:#FBF6F1; }
+  tr.hasmine > td:first-child { box-shadow:inset 3px 0 0 #B5432A; }
+  .name { font-weight:600; }
+  .buyer { font-size:12px; color:#838A95; }
+  .lv { display:inline-block; min-width:26px; text-align:center; border-radius:4px; padding:0 5px; font-weight:600; font-size:13px; }
+  .lv-A,.lv-J0 { background:#E3F2E9; color:#2E7D4F; }
+  .lv-B { background:#F1E8F8; color:#7B4FA8; }
+  .lv-C { background:#E3F0FB; color:#2B6CB0; }
+  .lv-D { background:#EFF1F4; color:#838A95; }
+  .lv-R { background:#EFF1F4; color:#838A95; }
+  .cd { font-weight:600; white-space:nowrap; }
+  .cd.warn { color:#C0561B; }
+  .cd.ok { color:#2E7D4F; }
+  .act { font-size:12px; color:#4A5568; }
+  .tag { display:inline-block; font-size:11px; border:1px solid #DDD8D0; border-radius:3px; padding:0 5px; color:#838A95; margin-right:4px; }
+  .code { display:inline-block; font-size:11px; color:#B5432A; font-weight:600; margin-right:6px; font-family:ui-monospace,Menlo,monospace; }
+  /* 我的进度列 */
+  .mymark { border:1px solid #DDD8D0; border-radius:5px; padding:2px 6px; font-size:12px; background:#fff; color:#4A5568; margin-bottom:5px; max-width:110px; outline:none; }
+  .mymark:focus { border-color:#B5432A; }
+  .mymark[value="已放弃"] { color:#A39B8E; }
+  .mynote { border:1px dashed #D8CFC4; border-radius:6px; padding:6px 8px; min-height:36px; font-size:13px; background:#FFFEFB; outline:none; white-space:pre-wrap; word-break:break-word; }
+  .mynote:focus { border:1px solid #B5432A; background:#fff; }
+  .mynote:empty::before { content:attr(data-ph); color:#B8B2A8; }
+  .mymeta { font-size:11px; color:#A39B8E; margin-top:3px; }
+  /* 图例 */
+  .lg-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:14px; }
+  .lg-card { border:1px solid #E8E4DD; border-radius:8px; overflow:hidden; }
+  .lg-card h3 { font-size:14px; padding:9px 14px; border-bottom:2px solid #B5432A; background:#fff; }
+  .lg-card ul { list-style:none; padding:10px 14px; }
+  .lg-card li { padding:7px 0; border-bottom:1px dashed #EEEAE3; font-size:13px; }
+  .lg-card li:last-child { border-bottom:none; }
+  .lg-card b { color:#B5432A; }
+  .foot { margin-top:16px; font-size:12px; color:#838A95; border-top:1px solid #E8E4DD; padding-top:10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>O6 招标追踪 · <em>实时总表</em></h1>
+    <div class="meta" id="headmeta">加载中…</div>
+  </div>
+  <div class="banner" id="banner" hidden></div>
+  <div class="radar" id="radar" hidden></div>
+  <div class="tabs">
+    <button class="on" onclick="sw(0)">标的总表</button>
+    <button onclick="sw(1)">代号图例 · 使用说明</button>
+  </div>
+
+  <!-- ============ 页签1：标的总表 ============ -->
+  <div class="panel on" id="p0">
+    <div class="filters">
+      <span class="fbtn on" data-lv="ALL" onclick="fl(this)">全部</span>
+      <span class="fbtn" data-lv="A" onclick="fl(this)">A 直接投</span>
+      <span class="fbtn" data-lv="B" onclick="fl(this)">B 联合体</span>
+      <span class="fbtn" data-lv="C" onclick="fl(this)">C 分包跟踪</span>
+      <span class="fbtn" data-lv="J0" onclick="fl(this)">J0 卖课目标</span>
+      <span class="fbtn" data-lv="R" onclick="fl(this)">竞对观察</span>
+      <span class="fbtn" data-lv="D" onclick="fl(this)">D 情报</span>
+      <select class="marksel" id="marksel" onchange="render()">
+        <option value="">我的进度：全部</option>
+        <option value="mine">★ 有我的记录</option>
+        <option value="跟进中">跟进中</option>
+        <option value="已接触">已接触</option>
+        <option value="谈判中">谈判中</option>
+        <option value="已交付">已交付</option>
+        <option value="已放弃">已放弃</option>
+        <option value="挂起">挂起</option>
+      </select>
+      <input class="search" id="q" placeholder="搜索标的/街道/条线…" oninput="render()">
+      <span class="hint">倒计时按打开页面日期自动计算</span>
+    </div>
+    <div class="toolbar">
+      <button class="tbtn" onclick="exportMine()">⬇ 导出我的进度</button>
+      <button class="tbtn gray" onclick="document.getElementById('impfile').click()">⬆ 导入备份</button>
+      <button class="tbtn gray" onclick="clearMine()">清空我的进度</button>
+      <input type="file" id="impfile" accept=".json,application/json" hidden onchange="importMine(this)">
+      <span class="tb-hint">我的进度自动保存在本浏览器 · 换浏览器/电脑前先导出</span>
+    </div>
+    <div class="tblwrap">
+      <table id="tb">
+        <thead><tr>
+          <th style="width:20%">标的 · 采购人</th><th style="width:12%">金额 · 方式</th><th style="width:12%">关键节点 · 倒计时</th><th style="width:4%">级</th><th style="width:24%">状态 → 下一步</th><th class="mine" style="width:28%">我的进度 · 标记（自动保存）</th>
+        </tr></thead>
+        <tbody id="tb-body"></tbody>
+      </table>
+    </div>
+    <div class="foot">数据层由星尘每日 08:37 / 17:43 两班扫描后写入（页头可核对更新时间）· 每条标的的资格细节与推送史记录在台账 o6-tracker/pushed.md，需要追溯时调取。</div>
+  </div>
+
+  <!-- ============ 页签2：代号图例 · 使用说明 ============ -->
+  <div class="panel" id="p1">
+    <div class="lg-grid">
+      <div class="lg-card">
+        <h3>V3.0 实时版 · 这张表怎么用</h3>
+        <ul>
+          <li><b>两层结构</b> —— 数据层（标的/金额/节点/状态）由星尘定时扫描自动写入；「我的进度」列是你专属的编辑层，保存在本浏览器本地，扫描更新永远不会冲掉你的记录。</li>
+          <li><b>编辑</b> —— 每行右侧：下拉选标记（跟进中/已接触/谈判中/已交付/已放弃/挂起）+ 点文本框直接打字记录实际进度，停笔半秒自动保存，左上角出现砖红色竖线=该行已有你的记录。</li>
+          <li><b>更新节奏</b> —— 每日 08:37（全量）/ 17:43（当天新鲜标）两班扫描；打开本文件即最新（页头「数据更新 / 最近扫描」可核对）。</li>
+          <li><b>备份纪律</b> —— 进度存在浏览器里，请固定用同一浏览器打开本文件（推荐 Chrome）；换浏览器/换电脑前点「导出我的进度」，在新环境点「导入备份」。</li>
+          <li><b>异常</b> —— 页头出现红色横幅=浏览器阻止了本地存储，进度无法保存，请换 Chrome 打开。</li>
+        </ul>
+      </div>
+      <div class="lg-card">
+        <h3>适合度分级（每条标的的处置结论）</h3>
+        <ul>
+          <li><b>A 直接投</b> —— 资质✅ 产能✅ 时间窗✅ 且金额≤36万培训类。本方可独立投标，出现即启动投标五件套。</li>
+          <li><b>B 联合体投</b> —— 主题对口但缺办学许可/人员/业绩等资质。找F1伙伴组队：对方出资质与人员，本方出方案与主讲。</li>
+          <li><b>C 分包跟踪</b> —— 量级超一人公司产能，或资质硬缺。不投，等中标公示后找中标方谈课程/活动分包（即"JUMP 0变体"）。</li>
+          <li><b>D 情报收集</b> —— 不参与，但记录实价、竞对动向、采购人画像，用于校准方案测算。</li>
+          <li><b>E 放弃</b> —— 主题弱相关且无分包可能，仅留档。</li>
+          <li><b>J0（JUMP 0）</b> —— 已成交标的的总包方，是"卖课/试讲"的直接客户：运营方买了场馆运营，但缺课程内容与讲师。</li>
+          <li><b>竞对观察</b> —— 同题竞标机构（如沃土教育）。不主动接触，持续记录其拿标节奏与报价。</li>
+        </ul>
+      </div>
+      <div class="lg-card">
+        <h3>JUMP 0–3（L3 站点运营的四级跳路径）</h3>
+        <ul>
+          <li><b>JUMP 0 · 讲师切入</b> —— 以课程/试讲进入已运营的站点，积累场地关系与履约留痕。当前阶段主用。</li>
+          <li><b>JUMP 1 · 课程复制</b> —— 单点课程跑通后，向同采购人的其他站点/社区横向复制。</li>
+          <li><b>JUMP 2 · 站点运营</b> —— 直接投≤30万小额运营标（轻评审，资格门槛低）。</li>
+          <li><b>JUMP 3 · 双线反哺</b> —— 运营权+课程线互相导流，形成站点网络（远期形态）。</li>
+        </ul>
+      </div>
+      <div class="lg-card">
+        <h3>L1 / L2 / L3（业务三层的收入线）</h3>
+        <ul>
+          <li><b>L1 课程单</b> —— 按场次/人头卖课给站点运营方（最快回现金，500–3000元/场）。</li>
+          <li><b>L2 培训项目标</b> —— 12–36万创业/技能培训采购，项目制交付（联合体投标的主战场）。</li>
+          <li><b>L3 站点运营标</b> —— 街道就业服务站/社区空间年度运营（19.9万–90万，需联合体或后期产能）。</li>
+        </ul>
+      </div>
+      <div class="lg-card">
+        <h3>F1 / F2 / F3（三个外部借力点）</h3>
+        <ul>
+          <li><b>F1 联合体伙伴</b> —— 有办学许可/培训资质、缺课程内容的机构（滨江筑才学校、萧山青年职技中心等）。组队投标用。</li>
+          <li><b>F2 借船履约</b> —— 借伙伴的政采合同做履约执行，拿到"政府项目履约记录"这一核心资产。</li>
+          <li><b>F3 同构采购人</b> —— 与人社条线同构、但被同行忽视的预算条线：市监局（个体户触网71.8万）、团委、妇联、退役军人、残联。</li>
+        </ul>
+      </div>
+      <div class="lg-card">
+        <h3>P0 / P1 / P2（区域优先级）</h3>
+        <ul>
+          <li><b>P0 余杭区</b> —— 中泰、闲林、良渚、五常、仓前、瓶窑、径山、余杭街道。驻地方向，决策链最短。</li>
+          <li><b>P1 杭州市本级+周边区</b> —— 西湖、拱墅、滨江、临平、萧山、钱塘等。</li>
+          <li><b>P2 浙江省内其他</b> —— 仅≥30万且强相关才推送。</li>
+        </ul>
+      </div>
+      <div class="lg-card">
+        <h3>四层漏斗（适合度的判断过程）</h3>
+        <ul>
+          <li><b>① 主题相关</b> —— 是否命中运营/培训/课程/个体户四类关键词，能否映射到 L1–L3 动作。</li>
+          <li><b>② 资质可达</b> —— 核资格条款：营业执照✅；办学许可/社保人数/业绩门槛❌→转B或C。</li>
+          <li><b>③ 产能匹配</b> —— 一人公司极限=36万以内项目制培训；驻场运营>30万即超产能。</li>
+          <li><b>④ 时间窗口</b> —— 投标五件套制作需2–3周：倒计时≥10天可投，&lt;5天放弃投标改跟踪。</li>
+        </ul>
+      </div>
+      <div class="lg-card">
+        <h3>投标五件套（A/B级标的触发时制作）</h3>
+        <ul>
+          <li><b>技术方案</b> —— 课程体系+交付SOP，评审权重通常最高（约48分），本方主场。</li>
+          <li><b>公司简介</b> —— 含资质、定位与差异化叙事。</li>
+          <li><b>人员配置表</b> —— 主讲+外包师资+项目管理，靠联合体方补证书。</li>
+          <li><b>服务承诺</b> —— 响应时效、应急预案、免费增值项。</li>
+          <li><b>报价单</b> —— 按净利率60–65%倒推，不按毛利率85%虚报。</li>
+        </ul>
+      </div>
+      <div class="lg-card">
+        <h3>状态与颜色约定</h3>
+        <ul>
+          <li><b>投标窗口</b> —— 需要本方动作的标（做标书、注册平台、核附件）。</li>
+          <li><b>开标/公示</b> —— 已无动作，等结果，公示一出触发分包接触。</li>
+          <li><b>意向窗口</b> —— 采购意向已实名，等12月正式公告，提前备五件套。</li>
+          <li><b>⚠️ 橙色倒计时</b> —— 窗口异常紧张或公示超期，需当天关注。</li>
+          <li><b>绿色倒计时</b> —— 时间充裕，按计划推进。</li>
+          <li><b>顶部节点雷达</b> —— 未来72小时内到期的关键节点速览，打开即看当天该干什么。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ================= 我的进度层（localStorage，独立于数据层） =================
+var LSKEY = 'o6tracker.v3.userData';
+var MARKS = ['', '跟进中', '已接触', '谈判中', '已交付', '已放弃', '挂起'];
+var storageOK = true, USER = {};
+try { var _raw = localStorage.getItem(LSKEY); if (_raw) USER = JSON.parse(_raw) || {}; }
+catch (e) { storageOK = false; }
+
+var DATA = null;
+// 动态加载 data.js（加时间戳防缓存：每次打开都读磁盘最新版）
+(function () {
+  var s = document.createElement('script');
+  s.src = 'data.js?bust=' + Date.now();
+  s.onload = function () {
+    if (!window.TRACKER_DATA) { showBanner('数据文件格式异常（缺 TRACKER_DATA），请联系星尘修复。'); return; }
+    DATA = window.TRACKER_DATA;
+    if (!storageOK) showBanner('当前浏览器阻止了本地存储，「我的进度」无法保存——请改用 Chrome 打开本文件。');
+    render(); renderRadar(); renderHeadMeta();
+  };
+  s.onerror = function () { showBanner('读取 data.js 失败：请确认它与 index.html 在同一文件夹（o6-tracker/）。'); };
+  document.head.appendChild(s);
+})();
+
+function showBanner(msg) { var b = document.getElementById('banner'); b.textContent = msg; b.hidden = false; }
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function fmtTs(ts) {
+  var d = new Date(ts), n = new Date();
+  var hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  return d.toDateString() === n.toDateString() ? hm : (d.getMonth() + 1) + '-' + d.getDate() + ' ' + hm;
+}
+function persist() {
+  try { localStorage.setItem(LSKEY, JSON.stringify(USER)); }
+  catch (e) { storageOK = false; showBanner('保存失败：浏览器本地存储不可用，请改用 Chrome 打开本文件。'); }
+}
+var saveTmr = null;
+function queueSave(id, patch) {
+  USER[id] = Object.assign({ mark: '', note: '', ts: 0 }, USER[id] || {}, patch);
+  USER[id].ts = Date.now();
+  clearTimeout(saveTmr);
+  saveTmr = setTimeout(function () { persist(); refreshMineUI(id); renderHeadMeta(); }, 500);
+}
+
+// ================= 渲染 =================
+var curLv = 'ALL';
+function sw(i) { document.querySelectorAll('.tabs button').forEach(function (b, x) { b.classList.toggle('on', x === i); }); document.querySelectorAll('.panel').forEach(function (p, x) { p.classList.toggle('on', x === i); }); }
+function fl(el) { document.querySelectorAll('.fbtn').forEach(function (b) { b.classList.remove('on'); }); el.classList.add('on'); curLv = el.dataset.lv; render(); }
+function daysTo(d) { var t = new Date(d + 'T23:59:59'), n = new Date(); return Math.ceil((t - n) / 86400000); }
+function cdHTML(it) {
+  if (it.d) { var k = daysTo(it.d);
+    if (k < 0) return '<span class="cd ok">已过 (' + it.dtxt + ')</span>';
+    var cls = k <= 5 ? 'warn' : 'ok', mark = k <= 5 ? '⚠️ ' : '';
+    return '<span class="cd ' + cls + '">' + mark + '剩' + k + '天<br>' + it.dtxt + '</span>'; }
+  var warn = /超|待核|⚠/.test(it.dtxt);
+  return '<span class="cd' + (warn ? ' warn' : '') + '">' + (warn ? '⚠️ ' : '') + it.dtxt + '</span>';
+}
+function mycell(id) {
+  var um = USER[id] || {};
+  var opts = MARKS.map(function (m) {
+    return '<option value="' + m + '"' + (um.mark === m ? ' selected' : '') + '>' + (m || '标记…') + '</option>';
+  }).join('');
+  return '<select class="mymark" data-id="' + id + '">' + opts + '</select>'
+    + '<div class="mynote" contenteditable="true" data-ph="点此记录实际进度…" data-id="' + id + '">' + esc(um.note || '') + '</div>'
+    + '<div class="mymeta" data-id="' + id + '">' + (um.ts ? '已存 ' + fmtTs(um.ts) : '') + '</div>';
+}
+function hasMine(id) { var um = USER[id] || {}; return !!(um.mark || um.note); }
+function render() {
+  if (!DATA) return;
+  var q = document.getElementById('q').value.trim().toLowerCase();
+  var mk = document.getElementById('marksel').value;
+  var html = '', shown = 0;
+  DATA.rows.forEach(function (it) {
+    if (it.g) { html += '<tr class="grp"><td colspan="6">' + it.g + '</td></tr>'; return; }
+    if (curLv !== 'ALL' && it.lv !== curLv) return;
+    if (mk === 'mine' && !hasMine(it.id)) return;
+    if (mk && mk !== 'mine' && (USER[it.id] || {}).mark !== mk) return;
+    if (q && (it.id + it.n + it.b + it.act).toLowerCase().indexOf(q) === -1) return;
+    shown++;
+    var tags = (it.tags || []).map(function (t) { return '<span class="tag">' + t + '</span>'; }).join('');
+    var nm = it.u ? '<a href="' + it.u + '" target="_blank" rel="noopener" style="color:#1A2029;text-decoration:none;border-bottom:1px solid #B5432A;">' + it.n + '</a>' : it.n;
+    html += '<tr' + (hasMine(it.id) ? ' class="hasmine"' : '') + '>'
+      + '<td><div class="name"><span class="code">' + it.id + '</span>' + nm + '</div><div class="buyer">' + it.b + '</div><div>' + tags + '</div></td>'
+      + '<td>' + it.amt + '</td>'
+      + '<td>' + cdHTML(it) + '</td>'
+      + '<td><span class="lv lv-' + it.lv + '">' + (it.lv === 'R' ? '竞' : it.lv) + '</span></td>'
+      + '<td class="act">' + it.act + '</td>'
+      + '<td>' + mycell(it.id) + '</td>'
+      + '</tr>';
+  });
+  document.getElementById('tb-body').innerHTML = html;
+}
+function refreshMineUI(id) {
+  var tr = document.querySelector('.mynote[data-id="' + id + '"]');
+  if (!tr) return;
+  tr = tr.closest('tr');
+  tr.classList.toggle('hasmine', hasMine(id));
+  var meta = tr.querySelector('.mymeta[data-id="' + id + '"]');
+  var um = USER[id] || {};
+  if (meta) meta.textContent = um.ts ? '已存 ' + fmtTs(um.ts) : '';
+}
+function renderRadar() {
+  var hits = [];
+  DATA.rows.forEach(function (it) {
+    if (!it.d || it.g) return;
+    var k = daysTo(it.d);
+    if (k >= 0 && k <= 3) hits.push({ k: k, it: it });
+  });
+  hits.sort(function (a, b) { return a.k - b.k; });
+  var r = document.getElementById('radar');
+  if (!hits.length) { r.hidden = true; return; }
+  r.innerHTML = '<b>⏰ 72小时节点雷达：</b>' + hits.map(function (h) {
+    return '「' + h.it.id + '」' + esc(h.it.n.split('（')[0]) + ' 剩' + h.k + '天（' + h.it.dtxt + '）';
+  }).join(' ｜ ');
+  r.hidden = false;
+}
+function renderHeadMeta() {
+  var maxTs = 0; for (var id in USER) if (USER[id] && USER[id].ts > maxTs) maxTs = USER[id].ts;
+  document.getElementById('headmeta').innerHTML =
+    '<b>数据更新：' + esc(DATA.updatedAt) + '</b><br>'
+    + '最近扫描：' + esc(DATA.lastScan.time) + ' · ' + esc(DATA.lastScan.result) + '（班次 08:37 / 17:43）<br>'
+    + '我的进度：本地保存 · 最后编辑 ' + (maxTs ? fmtTs(maxTs) : '—') + ' · V3.0';
+}
+
+// ================= 编辑事件（委托） =================
+document.getElementById('tb-body').addEventListener('input', function (e) {
+  var t = e.target;
+  if (t.classList && t.classList.contains('mynote')) {
+    queueSave(t.dataset.id, { note: t.innerText.replace(/\u00a0/g, ' ') });
+  }
+});
+document.getElementById('tb-body').addEventListener('change', function (e) {
+  var t = e.target;
+  if (t.classList && t.classList.contains('mymark')) {
+    queueSave(t.dataset.id, { mark: t.value });
+    renderHeadMeta();
+  }
+});
+document.getElementById('tb-body').addEventListener('focusout', function (e) {
+  if (saveTmr) { clearTimeout(saveTmr); saveTmr = null; persist(); renderHeadMeta();
+    var t = e.target; if (t.dataset && t.dataset.id) refreshMineUI(t.dataset.id); }
+});
+// 粘贴纯文本
+document.getElementById('tb-body').addEventListener('paste', function (e) {
+  var t = e.target;
+  if (t.classList && t.classList.contains('mynote')) {
+    e.preventDefault();
+    var txt = (e.clipboardData || window.clipboardData).getData('text/plain');
+    document.execCommand('insertText', false, txt);
+  }
+});
+
+// ================= 导出 / 导入 / 清空 =================
+function exportMine() {
+  var items = {}, labels = {}, n = 0;
+  for (var id in USER) { if (USER[id] && (USER[id].mark || USER[id].note)) { items[id] = USER[id]; n++; } }
+  if (DATA) DATA.rows.forEach(function (it) { if (it.id) labels[it.id] = it.n; });
+  var out = { app: 'o6-tracker', version: 3, exportedAt: new Date().toISOString(), items: items, labels: labels };
+  var blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'o6我的进度备份-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click(); URL.revokeObjectURL(a.href);
+  alert(n ? '已导出 ' + n + ' 条我的进度，请妥善保存备份文件。' : '还没有任何「我的进度」记录，导出的是空备份。');
+}
+function importMine(input) {
+  var f = input.files && input.files[0];
+  if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    var obj = null, n = 0;
+    try { obj = JSON.parse(reader.result); } catch (e) { alert('文件不是合法的 JSON 备份。'); return; }
+    if (!obj || typeof obj !== 'object' || !obj.items) { alert('备份格式不对（缺 items 字段）。'); return; }
+    for (var id in obj.items) {
+      var it = obj.items[id];
+      if (it && typeof it === 'object') {
+        USER[id] = { mark: String(it.mark || ''), note: String(it.note || ''), ts: it.ts || Date.now() };
+        n++;
+      }
+    }
+    persist(); render(); renderHeadMeta();
+    alert('已导入 ' + n + ' 条我的进度（与现有记录合并，同代号以备份为准）。');
+  };
+  reader.readAsText(f);
+  input.value = '';
+}
+function clearMine() {
+  if (!confirm('确定清空本浏览器中保存的全部「我的进度」？此操作不可撤销（建议先导出备份）。')) return;
+  USER = {}; persist(); render(); renderHeadMeta();
+}
+</script>
+</body>
+</html>
